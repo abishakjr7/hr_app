@@ -9,6 +9,23 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CSV_PATH = os.path.join(BASE_DIR, "emp_details.csv")
 
+def _load_env_file():
+    env_path = os.path.join(BASE_DIR, ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, val)
+
+_load_env_file()
+
 app = Flask(
     __name__,
     static_folder=os.path.join(BASE_DIR, "static"),
