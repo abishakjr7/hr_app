@@ -129,7 +129,10 @@ class PgConnWrapper:
         self.conn.commit()
 
     def close(self):
-        self.conn.close()
+        try:
+            self.conn.close()
+        except Exception:
+            pass
 
 
 def get_db_path():
@@ -352,7 +355,6 @@ def import_employees_csv():
     try:
         emp_count = cursor.execute("SELECT COUNT(*) FROM employees").fetchone()[0]
         if emp_count > 0:
-            conn.close()
             return
 
         with open(CSV_PATH, 'r', encoding='utf-8') as f:
