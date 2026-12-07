@@ -149,7 +149,10 @@ def get_db_path():
         return tmp_db
     return os.path.join(BASE_DIR, "hr_app.db")
 
+_last_pg_error = None
+
 def get_db_connection():
+    global _last_pg_error
     db_url = os.environ.get("POSTGRES_URL") or os.environ.get("DATABASE_URL")
     if db_url:
         try:
@@ -170,8 +173,10 @@ def get_db_connection():
                 database=parsed.path.lstrip('/'),
                 ssl_context=ssl_ctx
             )
+            _last_pg_error = None
             return PgConnWrapper(conn)
         except Exception as e:
+            _last_pg_error = str(e)
             print(f"Postgres connection error: {e}, falling back to SQLite")
 
     db_path = get_db_path()
@@ -462,6 +467,23 @@ def index():
         user_role=session.get('user_role', 'user'),
         em_code=session.get('em_code', '')
     )
+
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    conn = get_db_connection()
+    is_pg = isinstance(conn, PgConnWrapper)
+    try:
+        trainings_count = conn.execute('SELECT COUNT(*) FROM trainings').fetchone()[0]
+        employees_count = conn.execute('SELECT COUNT(*) FROM employees').fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify({
+        'db_backend': 'postgres' if is_pg else 'sqlite',
+        'has_db_url': bool(os.environ.get('POSTGRES_URL') or os.environ.get('DATABASE_URL')),
+        'pg_error': _last_pg_error,
+        'trainings_count': trainings_count,
+        'employees_count': employees_count
+    })
 
 @app.route('/api/employees', methods=['GET'])
 def get_employees():
