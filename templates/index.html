@@ -385,16 +385,17 @@
                 <select id="empDeptFilter" class="custom-select" onchange="filterEmployeeModal()">
                     <option value="All">All Departments</option>
                 </select>
-                <select id="empStatusFilter" class="custom-select" onchange="filterEmployeeModal()">
-                    <option value="All">All Statuses</option>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                </select>
+                <span class="active-only-badge" title="Only active employees are shown">
+                    <i class="fa-solid fa-circle-check"></i> Active Only
+                </span>
             </div>
             <div class="table-responsive modal-table-body">
                 <table class="custom-table">
                     <thead>
                         <tr>
+                            <th style="width: 42px; text-align: center;">
+                                <input type="checkbox" id="empModalSelectAll" class="modal-emp-checkbox" onchange="toggleSelectAllModalEmployees(this.checked)" title="Select All Active Employees">
+                            </th>
                             <th class="sortable" onclick="handleTableSort('empModal', 'em_code')">Code <i class="fa-solid fa-sort sort-icon" id="sort-empModal-em_code"></i></th>
                             <th class="sortable" onclick="handleTableSort('empModal', 'full_name')">Employee Name <i class="fa-solid fa-sort sort-icon" id="sort-empModal-full_name"></i></th>
                             <th class="sortable" onclick="handleTableSort('empModal', 'des_name')">Designation <i class="fa-solid fa-sort sort-icon" id="sort-empModal-des_name"></i></th>
@@ -422,6 +423,22 @@
                     <span class="pagination-text">Showing <strong id="empModalPageStart">0</strong>-<strong id="empModalPageEnd">0</strong> of <strong id="empModalTotalCount">0</strong></span>
                 </div>
                 <div class="pagination-controls" id="empModalPaginationControls"></div>
+            </div>
+
+            <!-- Modal Selection Footer -->
+            <div class="modal-footer">
+                <div class="modal-selection-summary">
+                    <span id="empModalSelectedCount">0</span> employee(s) selected
+                    <button type="button" id="clearModalSelectionBtn" class="btn-text-action hidden" onclick="clearModalEmployeeSelection()" style="margin-left: 10px;">
+                        Clear
+                    </button>
+                </div>
+                <div class="modal-footer-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEmployeeModal()">Cancel</button>
+                    <button type="button" id="addSelectedAttendeesBtn" class="btn btn-teal" onclick="addSelectedEmployeesAsAttendees()" disabled>
+                        <i class="fa-solid fa-user-plus"></i> Add Selected (<span id="empModalSelectedBtnCount">0</span>)
+                    </button>
+                </div>
             </div>
         </div>
     </div>

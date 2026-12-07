@@ -1100,6 +1100,59 @@ select option,
     max-height: 55vh;
 }
 
+.active-only-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background-color: #ecfdf5;
+    color: #059669;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid #a7f3d0;
+    white-space: nowrap;
+}
+
+.modal-emp-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--color-border);
+    background-color: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+}
+
+.modal-selection-summary {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+}
+
+.modal-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#addSelectedAttendeesBtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 /* HELPER BUTTONS IN FORM */
 .label-with-btn {
     display: flex;

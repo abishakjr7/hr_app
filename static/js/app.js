@@ -52,6 +52,7 @@ let currentTrainings = [];
 let allEmployees = [];
 let modalFilteredEmployees = [];
 let mainPageEmployees = [];
+let selectedModalAttendees = new Set();
 
 const tableStates = {
     trainings: { page: 1, pageSize: 10, sortKey: 'date', sortDir: 'desc' },
@@ -866,13 +867,19 @@ async function loadEmployeeDatalist() {
         if (!response.ok) return;
         allEmployees = await response.json();
 
+        const activeAttendeeOptions = allEmployees
+            .filter(emp => emp.status === 'ACTIVE')
+            .map(emp => 
+                `<option value="${escapeHtml(emp.full_name)}">${escapeHtml(emp.em_code)} - ${escapeHtml(emp.des_name || emp.dep_name || '')}</option>`
+            ).join('');
+
         const datalistOptions = allEmployees.map(emp => 
             `<option value="${escapeHtml(emp.full_name)}">${escapeHtml(emp.em_code)} - ${escapeHtml(emp.des_name || emp.dep_name || '')}</option>`
         ).join('');
 
         const attendeeDatalist = document.getElementById('employeeDatalist');
         if (attendeeDatalist) {
-            attendeeDatalist.innerHTML = datalistOptions;
+            attendeeDatalist.innerHTML = activeAttendeeOptions;
         }
 
         const facultyDatalist = document.getElementById('facultyDatalist');
@@ -1240,6 +1247,14 @@ async function toggleEmployeeStatus(emCode, isActive) {
         const emp = allEmployees.find(e => e.em_code === emCode);
         if (emp) emp.status = newStatus;
 
+        const empModal = document.getElementById('empModal');
+        if (empModal && !empModal.classList.contains('hidden')) {
+            if (!isActive && emp) {
+                selectedModalAttendees.delete(emp.full_name);
+            }
+            filterEmployeeModal();
+        }
+
     } catch (err) {
         console.error('Error toggling status:', err);
         showToast('Network error while updating status', 'error');
@@ -1425,6 +1440,14 @@ function openEmployeeDirectoryModal(event) {
     if (event) event.preventDefault();
     const modal = document.getElementById('empModal');
     if (modal) {
+        const input = document.getElementById('trainingAttendees');
+        selectedModalAttendees = new Set(
+            (input?.value || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean)
+        );
+        tableStates.empModal.page = 1;
         modal.classList.remove('hidden');
         filterEmployeeModal();
     }
@@ -1440,14 +1463,14 @@ function closeEmployeeModal() {
 async function filterEmployeeModal() {
     const searchVal = document.getElementById('empSearchInput')?.value || '';
     const deptVal = document.getElementById('empDeptFilter')?.value || 'All';
-    const statusVal = document.getElementById('empStatusFilter')?.value || 'All';
 
     try {
-        const url = `/api/employees?search=${encodeURIComponent(searchVal)}&department=${encodeURIComponent(deptVal)}&status=${encodeURIComponent(statusVal)}`;
+        const url = `/api/employees?search=${encodeURIComponent(searchVal)}&department=${encodeURIComponent(deptVal)}&status=ACTIVE`;
         const response = await fetch(url);
         if (!response.ok) return;
 
         modalFilteredEmployees = await response.json();
+        tableStates.empModal.page = 1;
         renderEmployeeModalTable(modalFilteredEmployees);
     } catch (err) {
         console.error('Error fetching filtered employees:', err);
@@ -1466,20 +1489,25 @@ function renderEmployeeModalTable(employees) {
     if (!paginated.items || paginated.items.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" style="text-align: center; padding: 28px; color: #94a3b8;">
-                    No employees found matching criteria.
+                <td colspan="8" style="text-align: center; padding: 28px; color: #94a3b8;">
+                    No active employees found matching criteria.
                 </td>
             </tr>
         `;
+        updateModalSelectionUI();
         return;
     }
 
     tbody.innerHTML = paginated.items.map(emp => {
         const initials = getInitials(emp.full_name);
         const isChecked = emp.status === 'ACTIVE';
+        const isSelected = selectedModalAttendees.has(emp.full_name);
 
         return `
             <tr>
+                <td style="text-align: center;">
+                    <input type="checkbox" class="modal-emp-checkbox emp-row-checkbox" data-name="${escapeHtml(emp.full_name)}" ${isSelected ? 'checked' : ''} onchange="toggleModalEmployeeSelection(this)">
+                </td>
                 <td><code style="font-weight: 600; color: #0284c7;">${escapeHtml(emp.em_code)}</code></td>
                 <td>
                     <div class="faculty-pill">
@@ -1515,6 +1543,85 @@ function renderEmployeeModalTable(employees) {
             </tr>
         `;
     }).join('');
+
+    updateModalSelectionUI();
+}
+
+function toggleModalEmployeeSelection(checkbox) {
+    const name = checkbox.dataset.name;
+    if (!name) return;
+
+    if (checkbox.checked) {
+        selectedModalAttendees.add(name);
+    } else {
+        selectedModalAttendees.delete(name);
+    }
+    updateModalSelectionUI();
+}
+
+function toggleSelectAllModalEmployees(isChecked) {
+    if (!modalFilteredEmployees || modalFilteredEmployees.length === 0) return;
+
+    modalFilteredEmployees.forEach(emp => {
+        if (isChecked) {
+            selectedModalAttendees.add(emp.full_name);
+        } else {
+            selectedModalAttendees.delete(emp.full_name);
+        }
+    });
+
+    document.querySelectorAll('.emp-row-checkbox').forEach(cb => {
+        cb.checked = isChecked;
+    });
+
+    updateModalSelectionUI();
+}
+
+function clearModalEmployeeSelection() {
+    selectedModalAttendees.clear();
+    document.querySelectorAll('.emp-row-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    updateModalSelectionUI();
+}
+
+function updateModalSelectionUI() {
+    const count = selectedModalAttendees.size;
+    const countEl = document.getElementById('empModalSelectedCount');
+    const btnCountEl = document.getElementById('empModalSelectedBtnCount');
+    const addBtn = document.getElementById('addSelectedAttendeesBtn');
+    const clearBtn = document.getElementById('clearModalSelectionBtn');
+    const selectAllCb = document.getElementById('empModalSelectAll');
+
+    if (countEl) countEl.innerText = count;
+    if (btnCountEl) btnCountEl.innerText = count;
+    if (addBtn) addBtn.disabled = count === 0;
+    if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+    if (selectAllCb) {
+        const total = modalFilteredEmployees ? modalFilteredEmployees.length : 0;
+        const selectedInFiltered = total > 0
+            ? modalFilteredEmployees.filter(emp => selectedModalAttendees.has(emp.full_name)).length
+            : 0;
+
+        selectAllCb.disabled = total === 0;
+        selectAllCb.checked = total > 0 && selectedInFiltered === total;
+        selectAllCb.indeterminate = selectedInFiltered > 0 && selectedInFiltered < total;
+    }
+}
+
+function addSelectedEmployeesAsAttendees() {
+    const input = document.getElementById('trainingAttendees');
+    if (!input || selectedModalAttendees.size === 0) return;
+
+    input.value = Array.from(selectedModalAttendees).join(', ');
+
+    showToast(`Updated Attendees (${selectedModalAttendees.size} selected)!`);
+    closeEmployeeModal();
+    if (document.getElementById('trainingView').classList.contains('hidden')) {
+        switchPage('training');
+    }
+    document.getElementById('quickFormCard').scrollIntoView({ behavior: 'smooth' });
 }
 
 function addEmployeeAsAttendee(name) {
