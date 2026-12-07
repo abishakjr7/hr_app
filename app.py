@@ -269,22 +269,6 @@ def seed_initial_data():
         emp2 = emp_list[1]['em_code'] if len(emp_list) > 1 else emp1
         emp3 = emp_list[2]['em_code'] if len(emp_list) > 2 else emp1
 
-        # Seed Trainings if empty
-        cnt_trainings = cursor.execute("SELECT COUNT(*) FROM trainings").fetchone()[0]
-        if cnt_trainings == 0:
-            sample_trainings = [
-                ('2025-10-01', 'Advanced Python & Data Architecture', 'Dr. Aris Thorne', 40.0, 32.0, 'Sarah Jenkins, John Doe, Rita K.', 'In Progress', 'Deep dive into async patterns & Postgres optimization'),
-                ('2025-09-15', 'Corporate Cyber Security & Compliance', 'Marcus Vance', 20.0, 20.0, 'Alex M., Rita K., Michael Chen', 'Completed', 'Mandatory ISO27001 compliance and phishing prevention'),
-                ('2025-10-10', 'Agile Leadership & Scrum Essentials', 'Elena Rostova', 15.0, 0.0, 'John Doe, Sarah Jenkins', 'Upcoming', 'Interactive workshop on Sprint planning & retrospective'),
-                ('2025-08-20', 'UI/UX Design Systems & Micro-Interactions', 'Clara Oswald', 30.0, 30.0, 'Rita K., Alex M.', 'Completed', 'Figma components and dynamic CSS animations'),
-                ('2025-10-05', 'Cloud Infrastructure & DevOps Best Practices', 'David Kim', 25.0, 10.0, 'Sarah Jenkins, Marcus Vance', 'In Progress', 'AWS Lambda, Docker containers, and CI/CD pipelines')
-            ]
-            for t in sample_trainings:
-                cursor.execute('''
-                    INSERT INTO trainings (date, topic, faculty, program_duration, hours_completed, attendees, status, notes)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ''', t)
-
         # Seed Leave Requests if < 4
         cnt_leaves = cursor.execute("SELECT COUNT(*) FROM leave_requests").fetchone()[0]
         if cnt_leaves < 4:
