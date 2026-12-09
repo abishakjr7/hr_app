@@ -11,9 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboardStats();
     loadTrainings();
 
-    // 3. Load Employees for Autocomplete & Departments
+    // 3. Load Employees for Autocomplete, Departments & Directory Table
     loadEmployeeDatalist();
     loadEmployeeDepartments();
+    loadEmployeePageTable();
 
     // 4. AI Assistant input handler
     setupAIAssistant();
@@ -29,6 +30,10 @@ function applyRoleRestrictions() {
     // Hide Add Training form panel
     const addPanel = document.getElementById('addTrainingPanel');
     if (addPanel) addPanel.style.display = 'none';
+
+    // Hide Add Employee button
+    const addEmpBtn = document.getElementById('addEmployeeBtn');
+    if (addEmpBtn) addEmpBtn.style.display = 'none';
 
     // Hide "Add Training" / action buttons — handled dynamically in renderTrainingsTable
     // Status toggles hidden dynamically in renderEmployeesTable
@@ -909,6 +914,11 @@ async function loadEmployeeDepartments() {
                     deps.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
             }
         });
+
+        const deptDatalist = document.getElementById('departmentDatalist');
+        if (deptDatalist) {
+            deptDatalist.innerHTML = deps.map(d => `<option value="${escapeHtml(d)}"></option>`).join('');
+        }
     } catch (err) {
         console.error('Error loading employee departments:', err);
     }
@@ -1147,6 +1157,94 @@ async function loadEmployeePageTable() {
         renderEmployeePageTable(mainPageEmployees);
     } catch (err) {
         console.error('Error loading full employees table:', err);
+    }
+}
+
+// ADD EMPLOYEE MODAL HANDLERS
+function openAddEmployeeModal() {
+    const modal = document.getElementById('addEmployeeModal');
+    const form = document.getElementById('addEmployeeForm');
+    if (!modal || !form) return;
+
+    form.reset();
+    const joinInput = document.getElementById('newEmpJoiningDate');
+    if (joinInput) {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        joinInput.value = `${year}-${month}-${day}`;
+    }
+    const roleInput = document.getElementById('newEmpRole');
+    if (roleInput && !roleInput.value) roleInput.value = 'Employee';
+
+    modal.classList.remove('hidden');
+}
+
+function closeAddEmployeeModal() {
+    const modal = document.getElementById('addEmployeeModal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+async function handleAddEmployeeSubmit(event) {
+    event.preventDefault();
+
+    const saveBtn = document.getElementById('saveEmployeeBtn');
+    const payload = {
+        em_code: document.getElementById('newEmpCode')?.value.trim() || '',
+        status: document.getElementById('newEmpStatus')?.value || 'ACTIVE',
+        first_name: document.getElementById('newEmpFirstName')?.value.trim() || '',
+        last_name: document.getElementById('newEmpLastName')?.value.trim() || '',
+        des_name: document.getElementById('newEmpDesignation')?.value.trim() || '',
+        dep_name: document.getElementById('newEmpDepartment')?.value.trim() || '',
+        em_email: document.getElementById('newEmpEmail')?.value.trim() || '',
+        em_phone: document.getElementById('newEmpPhone')?.value.trim() || '',
+        em_gender: document.getElementById('newEmpGender')?.value || '',
+        em_joining_date: document.getElementById('newEmpJoiningDate')?.value || '',
+        em_birthday: document.getElementById('newEmpBirthday')?.value || '',
+        em_blood_group: document.getElementById('newEmpBloodGroup')?.value || '',
+        em_role: document.getElementById('newEmpRole')?.value.trim() || 'Employee',
+        em_pan_no: document.getElementById('newEmpPan')?.value.trim() || '',
+        em_pf_no: document.getElementById('newEmpPf')?.value.trim() || '',
+        em_uan: document.getElementById('newEmpUan')?.value.trim() || '',
+        em_esi_no: document.getElementById('newEmpEsi')?.value.trim() || ''
+    };
+
+    if (!payload.em_code || !payload.first_name) {
+        showToast('Employee Code and First Name are required', 'error');
+        return;
+    }
+
+    if (saveBtn) saveBtn.disabled = true;
+
+    try {
+        const response = await fetch('/api/employees', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            showToast(data.error || 'Failed to add employee', 'error');
+            return;
+        }
+
+        showToast(data.message || 'Employee added successfully!');
+        closeAddEmployeeModal();
+
+        // Refresh directory table, attendee/faculty datalists, and department filters
+        loadEmployeePageTable();
+        loadEmployeeDatalist();
+        loadEmployeeDepartments();
+        loadDashboardStats();
+    } catch (err) {
+        console.error('Error adding employee:', err);
+        showToast('Network error while adding employee', 'error');
+    } finally {
+        if (saveBtn) saveBtn.disabled = false;
     }
 }
 

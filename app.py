@@ -516,6 +516,73 @@ def get_employees():
     conn.close()
     return jsonify(employees)
 
+@app.route('/api/employees', methods=['POST'])
+def add_employee():
+    data = request.json or {}
+
+    em_code = (data.get('em_code') or '').strip()
+    first_name = (data.get('first_name') or '').strip()
+    last_name = (data.get('last_name') or '').strip()
+    full_name = (data.get('full_name') or f"{first_name} {last_name}").strip()
+    des_name = (data.get('des_name') or '').strip()
+    dep_name = (data.get('dep_name') or '').strip()
+    status = (data.get('status') or 'ACTIVE').strip().upper()
+    if status not in ('ACTIVE', 'INACTIVE'):
+        status = 'ACTIVE'
+
+    if not em_code or not full_name:
+        return jsonify({'error': 'Employee Code and First/Full Name are required'}), 400
+
+    if not first_name and full_name:
+        parts = full_name.split(' ', 1)
+        first_name = parts[0]
+        if not last_name and len(parts) > 1:
+            last_name = parts[1]
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    existing = cursor.execute('SELECT em_code FROM employees WHERE em_code = ?', (em_code,)).fetchone()
+    if existing:
+        conn.close()
+        return jsonify({'error': f'Employee code "{em_code}" already exists'}), 409
+
+    cursor.execute('''
+        INSERT INTO employees (
+            em_code, first_name, last_name, full_name, em_email,
+            em_pan_no, em_pf_no, em_uan, em_esi_no, em_role,
+            status, em_gender, em_phone, em_birthday, em_blood_group,
+            em_joining_date, des_name, dep_name
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (
+        em_code,
+        first_name,
+        last_name,
+        full_name,
+        (data.get('em_email') or '').strip(),
+        (data.get('em_pan_no') or '').strip(),
+        (data.get('em_pf_no') or '').strip(),
+        (data.get('em_uan') or '').strip(),
+        (data.get('em_esi_no') or '').strip(),
+        (data.get('em_role') or 'Employee').strip(),
+        status,
+        (data.get('em_gender') or '').strip(),
+        (data.get('em_phone') or '').strip(),
+        (data.get('em_birthday') or '').strip(),
+        (data.get('em_blood_group') or '').strip(),
+        (data.get('em_joining_date') or '').strip(),
+        des_name,
+        dep_name
+    ))
+    conn.commit()
+    new_emp = cursor.execute('SELECT * FROM employees WHERE em_code = ?', (em_code,)).fetchone()
+    conn.close()
+
+    return jsonify({
+        'message': f'Employee {full_name} ({em_code}) added successfully!',
+        'employee': dict(new_emp) if new_emp else {'em_code': em_code, 'full_name': full_name}
+    }), 201
+
 @app.route('/api/employees/<em_code>/status', methods=['PUT'])
 def toggle_employee_status(em_code):
     data = request.json or {}

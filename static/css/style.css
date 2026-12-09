@@ -1100,6 +1100,15 @@ select option,
     max-height: 55vh;
 }
 
+.modal-form-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    max-height: 65vh;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
 .active-only-badge {
     display: inline-flex;
     align-items: center;
